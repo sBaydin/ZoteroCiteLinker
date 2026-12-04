@@ -43,10 +43,15 @@ Public gZCLApp As ZCLAppEvents
 Private gZCLPrompted As Collection
 ' Set while the links are being rebuilt, so our own events are ignored.
 Private gZCLBusy As Boolean
+' True once the saved hyperlink style has been read from the template.
+Private gZCLStyleLoaded As Boolean
 
 Private Const ZCL_TEMP_PREFIX As String = "ZoteroLinkCitationTempBookmark"
 ' Custom document property holding the link fingerprint of the last rebuild.
 Private Const ZCL_SIG_PROP As String = "ZCL_LINK_SIG"
+' Custom document property on this add-in's template holding the character
+' style used for citation hyperlinks.
+Private Const ZCL_STYLE_PROP As String = "ZCL_LINK_STYLE"
 
 #If Mac Then
     Private Const ZCL_PATH_SEP As String = "/"
@@ -1490,6 +1495,64 @@ Private Sub ZCL_ForgetSignature(doc As Document)
     On Error GoTo 0
 End Sub
 
+' Reads the hyperlink style saved in the add-in template, so a link run never
+' has to stop and ask for it.
+Private Function ZCL_StoredLinkStyle() As String
+    Dim v As String
+    
+    On Error Resume Next
+    If ThisDocument.CustomDocumentProperties.Count > 0 Then
+        v = CStr(ThisDocument.CustomDocumentProperties(ZCL_STYLE_PROP).Value)
+    End If
+    If Err.Number <> 0 Then
+        v = ""
+    End If
+    Err.Clear
+    On Error GoTo 0
+    
+    ZCL_StoredLinkStyle = v
+End Function
+
+' Saves the hyperlink style into the add-in template. An empty name clears it.
+' Returns False when the template could not be written, so the caller can say
+' that the choice lasts only until Word is closed.
+Private Function ZCL_StoreLinkStyle(ByVal styleName As String) As Boolean
+    Dim p As Object
+    
+    On Error Resume Next
+    Set p = ThisDocument.CustomDocumentProperties(ZCL_STYLE_PROP)
+    If p Is Nothing Then
+        ThisDocument.CustomDocumentProperties.Add Name:=ZCL_STYLE_PROP, _
+            LinkToContent:=False, Value:=styleName, Type:=4
+    Else
+        p.Value = styleName
+    End If
+    If Err.Number <> 0 Then
+        Err.Clear
+        On Error GoTo 0
+        Exit Function
+    End If
+    ThisDocument.Save
+    If Err.Number <> 0 Then
+        Err.Clear
+        On Error GoTo 0
+        Exit Function
+    End If
+    On Error GoTo 0
+    
+    ZCL_StoreLinkStyle = True
+End Function
+
+' The style used for new citation hyperlinks. Read once per Word session; an
+' empty string means the links keep Word's own hyperlink look.
+Private Function ZCL_LinkStyle() As String
+    If Not gZCLStyleLoaded Then
+        gUserTextStyle = ZCL_StoredLinkStyle()
+        gZCLStyleLoaded = True
+    End If
+    ZCL_LinkStyle = gUserTextStyle
+End Function
+
 Private Function ZCL_DocKey(doc As Document) As String
     On Error Resume Next
     ZCL_DocKey = doc.FullName
@@ -2611,7 +2674,6 @@ Private Sub ZoteroLinkCitation(targetFields, Optional debugging As Boolean = Fal
     Dim userTextStyle As String
     Dim bibField As field
     Dim i As Long, iCount As Integer
-    Dim resp As String
     
     ' Main field loop
     Dim aField As field
@@ -2667,29 +2729,14 @@ Private Sub ZoteroLinkCitation(targetFields, Optional debugging As Boolean = Fal
         Exit Sub
     End If
 
-    If notify Then
-        resp = InputBox(title:="Set an MS Word style for hyperlinks?", _
-                        prompt:="If you want to set a certain style for hyperlinks," & _
-                                " enter the name of that style below." & vbCrLf & _
-                                "(Note: Must be a 'Character Style', not a 'Paragraph Style'.)")
-        
-        If resp <> "" And StyleExists(resp, ActiveDocument) Then
-            ' CRITICAL CHECK: Verify the style TYPE.
-            ' We ONLY want to apply Character styles (like "Emphasis" or "Strong").
-            
-            Dim styleType As WdStyleType
-            styleType = ActiveDocument.styles(resp).Type
-            
-            If styleType = wdStyleTypeCharacter Then
-                ' This is a Character Style. It's safe to use.
-                userTextStyle = resp
-            Else
-                ' This is a Paragraph or Linked style.
-                ' Applying it would format the entire paragraph.
-                MsgBox "'" & resp & "' is a Paragraph or Linked style." & vbCrLf & vbCrLf & _
-                       "Only 'Character' styles (e.g., 'Emphasis') can be applied to citations." & vbCrLf & _
-                       "No style will be applied.", vbExclamation
-            End If
+    ' The hyperlink style is a saved preference, so linking never stops to ask
+    ' for it. A style this document does not define is skipped silently.
+    userTextStyle = ZCL_LinkStyle()
+    If Len(userTextStyle) > 0 Then
+        If Not StyleExists(userTextStyle, ActiveDocument) Then
+            userTextStyle = ""
+        ElseIf ActiveDocument.styles(userTextStyle).Type <> wdStyleTypeCharacter Then
+            userTextStyle = ""
         End If
     End If
 
@@ -3225,32 +3272,65 @@ End Sub
 Public Sub ZCL_SetCitationStyle(control As IRibbonControl)
     '--- Variable Declarations ---
     Dim resp As String
-    Dim styleType As WdStyleType
     Dim prompt As String
+    Dim currentStyle As String
+    Dim saved As Boolean
     
     ' 1. Promts
+    currentStyle = ZCL_LinkStyle()
     prompt = "!! WARNING: This action modifies citation styles !!" & vbCrLf & vbCrLf
     prompt = prompt & "Please use a 'Character' style ONLY (e.g., 'Emphasis')." & vbCrLf & vbCrLf
     prompt = prompt & "Using a 'Paragraph' style will reformat the entire paragraph for every citation." & vbCrLf & vbCrLf
     prompt = prompt & "This action CANNOT be easily undone with a single Ctrl+Z." & vbCrLf & vbCrLf
     prompt = prompt & "It is STRONGLY recommended to SAVE your document first." & vbCrLf & vbCrLf
-    prompt = prompt & "Current style: " & IIf(gUserTextStyle = "", "Normal (Default)", gUserTextStyle) & vbCrLf
+    prompt = prompt & "The style is also remembered for new citation links." & vbCrLf & vbCrLf
+    prompt = prompt & "Current style: " & IIf(currentStyle = "", "Normal (Default)", currentStyle) & vbCrLf
     prompt = prompt & "Enter style name (or 'normal' to reset):"
-         
+    
     resp = InputBox(prompt, "Set Citation Style")
     
     ' 2. Exit if the user pressed Cancel
     If StrPtr(resp) = 0 Then Exit Sub
+    resp = Trim$(resp)
     
     ' 3. User wants to clear the style
-    If LCase(resp) = "Normal" Or LCase(resp) = "default" Or resp = "" Then
+    If LCase$(resp) = "normal" Or LCase$(resp) = "default" Or resp = "" Then
         gUserTextStyle = ""
+        gZCLStyleLoaded = True
+        Call ZCL_StoreLinkStyle("")
         MsgBox "Citation style has been cleared. Default Word formatting will be used.", vbInformation, "Style Cleared"
         Exit Sub
     End If
-
+    
+    ' 4. Only a character style that this document defines can be used.
+    If Not StyleExists(resp, ActiveDocument) Then
+        MsgBox "'" & resp & "' is not a style in this document." & vbCrLf & vbCrLf & _
+               "Check the spelling, or create the style first.", vbExclamation, "Style Not Found"
+        Exit Sub
+    End If
+    
+    If ActiveDocument.styles(resp).Type <> wdStyleTypeCharacter Then
+        MsgBox "'" & resp & "' is a Paragraph or Linked style." & vbCrLf & vbCrLf & _
+               "Only 'Character' styles (e.g., 'Emphasis') can be applied to citations." & vbCrLf & _
+               "No style will be applied.", vbExclamation
+        Exit Sub
+    End If
+    
+    ' 5. Apply it now, and remember it for every later link run.
+    gUserTextStyle = resp
+    gZCLStyleLoaded = True
+    saved = ZCL_StoreLinkStyle(resp)
     Call SetZoteroCitationStyle(resp)
-
+    
+    If saved Then
+        MsgBox "Style '" & resp & "' applied to the citations." & vbCrLf & vbCrLf & _
+               "New citation links will use it too, so Link All no longer asks.", _
+               vbInformation, "Style Saved"
+    Else
+        MsgBox "Style '" & resp & "' applied to the citations." & vbCrLf & vbCrLf & _
+               "The add-in could not save the choice, so it stays active only until Word is closed.", _
+               vbExclamation, "Style Applied"
+    End If
 End Sub
 
 '-------------------------------------------------------------------
