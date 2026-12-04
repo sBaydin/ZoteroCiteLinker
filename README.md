@@ -74,7 +74,7 @@ Descriptions follow the left-to-right order of the tabs: **Linking Tools**, **Un
 
 ### Linking Tools
 
-* **Link All (Automatic)** — removes the previous links and relinks every Zotero citation in the document, reporting how many were created. The status bar shows the progress (`citation 12 of 180`); press **Esc** to stop early, and the links made so far are kept. Zotero must be running.
+* **Link All (Automatic)** — removes the previous links and relinks every Zotero citation in the document, reporting how many were created. The status bar shows the progress (`citation 12 of 180`); press **Esc** to stop early, and the links made so far are kept. It never stops to ask anything: the hyperlink style is a saved preference (see *Change Style Citations*). Zotero must be running.
 * **Link All (Step-by-Step)** — the same pass, one citation group at a time, asking Yes / No / Cancel for each. Useful when a document has citations the automatic pass should skip. Zotero must be running.
 * **Unlink All Citations** — removes only the links this add-in created and resets their colour. Web links, e-mails and your table of contents are left alone.
 
@@ -89,7 +89,7 @@ After a successful pass the document stores a small fingerprint of its own link 
 ### Utilities
 
 * **Change Color Citations** — pick a colour (Blue, Red, Auto/Black, …) and apply it to every Zotero citation at once.
-* **Change Style Citations** — apply a Word *character* style (e.g. *Emphasis*) to the citations. A paragraph style is refused on purpose, because it would reformat whole paragraphs.
+* **Change Style Citations** — apply a Word *character* style (e.g. *Emphasis*) to the citations, and remember it as the style for citation hyperlinks so later **Link All** runs apply it without asking. Type `normal` to clear it. A paragraph style is refused on purpose, because it would reformat whole paragraphs.
 
 ### Analysis
 
