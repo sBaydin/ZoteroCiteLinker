@@ -33,7 +33,7 @@ End Type
 
 Public myRibbon As IRibbonUI
 Public gUserTextStyle As String
-Public Const ZCL_VERSION As String = "2.6.0"
+Public Const ZCL_VERSION As String = "2.6.1"
 
 ' Keeps the application event handler alive for the whole Word session,
 ' otherwise the class instance is destroyed as soon as it is created.

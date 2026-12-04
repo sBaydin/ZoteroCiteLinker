@@ -2,7 +2,7 @@
 
 **Turn every in-text Zotero citation into a clickable link to its bibliography entry.**
 
-![Version](https://img.shields.io/badge/version-2.6.0-2f6feb)
+![Version](https://img.shields.io/badge/version-2.6.1-2f6feb)
 ![Platform](https://img.shields.io/badge/platform-Word%20Windows%20%7C%20macOS-1f6feb)
 ![License](https://img.shields.io/badge/license-MIT-2ea44f)
 ![Styles](https://img.shields.io/badge/citation%20styles-21-d73a4a)
@@ -11,7 +11,7 @@ ZoteroCiteLinker is a Word add-in that reads the Zotero citation fields already 
 
 It also tells you what your citations look like: which references are never cited, how many times each one is used, on which pages, and whether any link has gone stale.
 
-**[⬇️ Download ZoteroCiteLinker.dotm](https://github.com/sBaydin/ZoteroCiteLinker/releases/latest/download/ZoteroCiteLinker.dotm)** · [All releases](https://github.com/sBaydin/ZoteroCiteLinker/releases) · [What's new in 2.6.0](https://github.com/sBaydin/ZoteroCiteLinker/releases/tag/v2.6.0)
+**[⬇️ Download ZoteroCiteLinker.dotm](https://github.com/sBaydin/ZoteroCiteLinker/releases/latest/download/ZoteroCiteLinker.dotm)** · [All releases](https://github.com/sBaydin/ZoteroCiteLinker/releases) · [What's new](https://github.com/sBaydin/ZoteroCiteLinker/releases/latest)
 
 ![ZoteroCiteLinker Ribbon](images/ss.png)
 
@@ -158,10 +158,11 @@ After a successful pass the document stores a small fingerprint of its own link 
 
 ## 🧩 Versions
 
-Current release: **2.6.0** (November 2026)
+Current release: **2.6.1** (December 2026)
 
 | Version | Highlights |
 | :--- | :--- |
+| **2.6.1** | Link All no longer stops to ask for a hyperlink style: it is a saved preference, which also removes the invisible dialog on macOS |
 | **2.6.0** | Self-healing links, Check Links repairs in place, fixed Citation Audit icon |
 | **2.5.0** | Cited By, Citation Audit, new Analysis group, entry-aware bibliography matching |
 | **2.4.0** | Check Links, linking progress and Esc to cancel, no more `cmd.exe` false positive |
